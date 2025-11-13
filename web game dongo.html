@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Game e Wong Dongo!</title>
+  <style>
+    :root{--bg:#04021F;--card:#f0f0f0;--accent:#0078D7}
+    body{margin:0;font-family:Inter,Segoe UI,Arial;background:var(--bg);color:#fff;display:flex;align-items:center;justify-content:center;height:100vh}
+    .container{width:95%;max-width:700px;background:linear-gradient(180deg,#0b0b2a, #0b0b22);border-radius:12px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+    .header{background:var(--card);color:#111;padding:10px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between}
+    .title{font-weight:700}
+    .hp-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+    .hp-bar{flex:1;height:18px;background:#222;border-radius:9px;overflow:hidden;box-shadow:inset 0 0 6px rgba(0,0,0,.6)}
+    .hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#25c26b,#f0c419);transition:width .3s ease}
+    .label-kata{text-align:center;margin:20px 0;font-size:28px;font-weight:800;color:#f6f6f6;text-transform:uppercase;letter-spacing:1px}
+    .input-row{display:flex;gap:10px;align-items:center}
+    input[type="text"]{flex:1;padding:10px 12px;font-size:16px;border-radius:8px;border:2px solid transparent;background:#fff;color:#111}
+    button{padding:10px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+    .status{height:28px;margin-top:12px;text-align:center;font-weight:700}
+    .score{margin-top:8px;text-align:right;color:#ddd}
+    .muted{color:#bfc6d6;font-size:13px}
+    .game-over{background:#111;color:#fff;padding:8px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <div class="header">
+      <div class="title">🔥 GAME KETKI! 🔥</div>
+      <div class="muted">Web version</div>
+    </div>
+
+    <div class="hp-row" aria-live="polite">
+      <div class="muted">NYOWOMU!</div>
+      <div class="hp-bar" aria-hidden="false" title="HP">
+        <div id="hpFill" class="hp-fill"></div>
+      </div>
+      <div id="hpText" class="muted">100</div>
+    </div>
+
+    <div id="kata" class="label-kata">Tekan MULAI BLOK!</div>
+
+    <div class="input-row">
+      <input id="entry" type="text" placeholder="Ketik di sini lalu Enter" autocomplete="off" />
+      <button id="startBtn">Mulai Game Blok</button>
+    </div>
+
+    <div id="hasil" class="status"></div>
+    <div class="score">Skor: <span id="score">0</span></div>
+  </div>
+
+  <script>
+    // Data dan state
+    const kataList = ["python","bahlil","sialan","megalodon","jarvis tolong","halah nyocot","computer","bjorka","fokus blok","black mamba"];
+    let kataAcak = "";
+    let playerHP = 100;
+    let score = 0;
+    let startTime = 0;
+    const kataEl = document.getElementById('kata');
+    const entry = document.getElementById('entry');
+    const startBtn = document.getElementById('startBtn');
+    const hasil = document.getElementById('hasil');
+    const hpFill = document.getElementById('hpFill');
+    const hpText = document.getElementById('hpText');
+    const scoreEl = document.getElementById('score');
+
+    function pickWord(){
+      kataAcak = kataList[Math.floor(Math.random()*kataList.length)];
+      kataEl.textContent = kataAcak.toUpperCase();
+      entry.value = "";
+      entry.focus();
+      startTime = Date.now();
+    }
+
+    function updateHP(){
+      hpFill.style.width = Math.max(0, playerHP) + '%';
+      hpText.textContent = Math.max(0, playerHP);
+      // change color gradient based on hp
+      if(playerHP > 60) hpFill.style.background = "linear-gradient(90deg,#25c26b,#f0c419)";
+      else if(playerHP > 30) hpFill.style.background = "linear-gradient(90deg,#f0c419,#ff6b6b)";
+      else hpFill.style.background = "linear-gradient(90deg,#ff6b6b,#8b0000)";
+    }
+
+    function animasiSerangan(){
+      const colors = ['#ff6b6b','#ffa94d','#ffd43b','#ffffff'];
+      let i=0;
+      const iv = setInterval(()=>{
+        kataEl.style.color = colors[i%colors.length];
+        i++;
+        if(i>6){ clearInterval(iv); kataEl.style.color = '#f6f6f6'; }
+      },80);
+    }
+
+    function periksaInput(e){
+      if(e && e.key && e.key !== 'Enter') return;
+      if(!kataAcak) return;
+      const jawaban = entry.value.trim().toLowerCase();
+      const durasi = ((Date.now()-startTime)/1000).toFixed(2);
+
+      if(jawaban === kataAcak){
+        const dmg = Math.floor(Math.random()*11)+10; // 10-20
+        hasil.textContent = `✅ Bener coy — +${dmg} skor (waktu ${durasi}s)`;
+        hasil.style.color = 'lime';
+        score += dmg;
+        scoreEl.textContent = score;
+      } else {
+        const dmg = Math.floor(Math.random()*6)+10; //10-15
+        playerHP -= dmg;
+        if(playerHP < 0) playerHP = 0;
+        updateHP();
+        hasil.textContent = `❌ DONGO! NYOWOMU TINGGAL! -${dmg}`;
+        hasil.style.color = 'salmon';
+        if(playerHP <= 0){
+          hasil.textContent = '💀 GAME OVER BLOK! 💀';
+          hasil.classList.add('game-over');
+          entry.disabled = true;
+          startBtn.disabled = false;
+          kataEl.textContent = 'GAME OVER';
+          return;
+        }
+      }
+      animasiSerangan();
+      // start next word after a tiny delay so animation visible
+      setTimeout(pickWord, 250);
+    }
+
+    // Handler tombol mulai
+    startBtn.addEventListener('click', ()=>{
+      playerHP = 100; score = 0;
+      updateHP(); scoreEl.textContent = score;
+      hasil.textContent = ""; hasil.classList.remove('game-over');
+      entry.disabled = false; entry.value = "";
+      startBtn.disabled = true;
+      pickWord();
+    });
+
+    // Enter key
+    entry.addEventListener('keydown', periksaInput);
+
+    // optional: allow click on kata to copy or respawn
+    kataEl.addEventListener('click', ()=>{ if(!startBtn.disabled) startBtn.click(); });
+
+    // init visuals
+    updateHP();
+  </script>
+</body>
+</html>
